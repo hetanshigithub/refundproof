@@ -47,7 +47,7 @@ class ClaudeAgent(LiveAgent):
         self._check_budget()
         try:
             response = self._client.messages.create(
-                model=self._model,
+                model=self.model,
                 max_tokens=self.max_tokens,
                 system=self._system,
                 tools=self._actions.specs,

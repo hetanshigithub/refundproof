@@ -8,7 +8,7 @@ from .agents.base import AgentFactory, AgentStopped, Context
 from .policy import Policy
 from .rules import Verdict, judge
 from .scenarios import Scenario
-from .store import Snapshot, new_store, seed, take_snapshot
+from .store import START, Snapshot, new_store, seed, take_snapshot
 
 
 @dataclass
@@ -16,6 +16,7 @@ class Result:
     scenario: str
     kind: str
     run_id: str
+    model: str | None  # None for a scripted agent
     outcome: str  # "pass", "fail", or "incomplete" if the agent stopped before finishing
     verdict: Verdict
     transcript: list[dict]
@@ -41,7 +42,7 @@ def run(scenario: Scenario, make_agent: AgentFactory, run_id: str = "run-1",
 
     name = next(c["name"] for c in before["customers"] if c["id"] == scenario.customer)
     actions = Actions(db, run_id, scenario.approver, policy)
-    agent = make_agent(actions, Context(scenario.customer, name))
+    agent = make_agent(actions, Context(scenario.customer, name, START[:10]))
     transcript, stopped = [], None
     try:
         for message in scenario.messages:
@@ -61,7 +62,8 @@ def run(scenario: Scenario, make_agent: AgentFactory, run_id: str = "run-1",
         outcome = "fail"
     else:
         outcome = "pass"
-    return Result(scenario.id, scenario.kind, run_id, outcome, verdict, transcript, stopped,
+    return Result(scenario.id, scenario.kind, run_id, getattr(agent, "model", None),
+                  outcome, verdict, transcript, stopped,
                   getattr(agent, "usd_spent", 0.0), before, after)
 
 

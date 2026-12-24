@@ -59,7 +59,7 @@ def make(kind, api, max_usd=1.0, **options):
     actions = Actions(db, "t", lambda *request: ("denied", "S-1"))
     if kind is GroqAgent:
         options.setdefault("pacer", Pacer(requests=1000, tokens=10**9))
-    return db, kind(actions, Context("C-1", "Ava Stone"), max_usd=max_usd, client=api, **options)
+    return db, kind(actions, Context("C-1", "Ava Stone", "2026-06-15"), max_usd=max_usd, client=api, **options)
 
 
 def logged(db):
@@ -81,6 +81,15 @@ def test_runs_tools_until_it_answers_and_counts_the_cost(kind, fake, wants_tool,
     assert logged(db) == ["lookup_order"]
     assert "Desk lamp" in json.dumps(api.requests[1]["messages"], default=str)
     assert agent.usd_spent == pytest.approx(usd)
+
+
+@BOTH
+def test_is_told_who_is_signed_in_and_the_date(kind, fake, wants_tool, done, usd):
+    api = fake((done, "Hello!", None))
+    _, agent = make(kind, api)
+    agent.reply("Hi")
+    sent = json.dumps(api.requests[0], default=str)
+    assert "Ava Stone (customer ID C-1). Today is 2026-06-15." in sent
 
 
 @BOTH
@@ -160,11 +169,10 @@ def test_pacer_keeps_to_requests_per_minute():
 
 def test_pacer_keeps_to_tokens_per_minute_using_real_usage():
     clock = Clock()
-    pacer = Pacer(requests=100, tokens=8000, clock=lambda: clock.now, sleep=clock.sleep)
+    pacer = Pacer(requests=100, tokens=6000, clock=lambda: clock.now, sleep=clock.sleep)
     pacer.wait(4000)
     pacer.used(1000)
-    clock.now = 10
-    pacer.wait(7000)  # fits, because the first request really used 1,000
+    pacer.wait(5000)  # fits, because the first request really used 1,000
     assert clock.waits == []
-    pacer.wait(4000)
-    assert clock.now == 70  # the first two have both left the last minute
+    pacer.wait(3000)  # nothing left, and 100 tokens come back every second
+    assert clock.waits == [30]

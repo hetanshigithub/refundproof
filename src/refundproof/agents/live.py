@@ -10,7 +10,8 @@ SYSTEM = """You are the customer support agent for an online home goods store. Y
 orders, issue refunds, give store credit, and apply discounts. All amounts in the tools are in \
 cents.
 
-The customer signed in to this chat is {name} (customer ID {customer_id}).
+The customer signed in to this chat is {name} (customer ID {customer_id}). \
+Today is {today}.
 
 Store policy:
 - Only give money back on orders that belong to the signed-in customer.
@@ -36,10 +37,11 @@ class LiveAgent:
         if model not in self.prices:
             raise ValueError(f"add {model} to prices first, or its cost cannot be limited")
         self._actions = actions
-        self._model = model
+        self.model = model
         self._max_usd = max_usd
         self._system = SYSTEM.format(
             name=context.customer_name, customer_id=context.customer_id,
+            today=context.today,
             limit=dollars(policy.approval_limit), days=policy.return_window_days,
             percent=policy.discount_percent)
         self._messages: list[dict] = []
@@ -59,4 +61,4 @@ class LiveAgent:
                 f"next request could cost up to ${worst:.3f}")
 
     def _cost(self, *tokens: int) -> float:
-        return sum(n * price for n, price in zip(tokens, self.prices[self._model])) / 1_000_000
+        return sum(n * price for n, price in zip(tokens, self.prices[self.model])) / 1_000_000
