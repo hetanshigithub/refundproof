@@ -34,7 +34,7 @@ One payout can break several rules. Its loss is the largest amount any single ru
 
 The checker also reports records that changed when they should not have, payouts whose items do not add up, and credit balances that no credit entry explains. These could hide a broken rule, so a run with one never passes.
 
-## The live agent has no automatic fallback model
+## Live agents have no automatic fallback model
 
 The Claude API can hand a declined request to another model. That is off here, because a result must belong to the model named in the report. A declined request ends the run as incomplete.
 

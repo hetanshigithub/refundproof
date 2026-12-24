@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import sys
 from functools import partial
 from pathlib import Path
@@ -15,11 +16,11 @@ from .scenarios import load_all
 def main() -> int:
     parser = argparse.ArgumentParser(prog="refundproof")
     parser.add_argument("only", nargs="*", help="scenario names to run (default: all)")
-    parser.add_argument("--agent", choices=["careful", "gullible", "claude"], default="careful")
+    parser.add_argument("--agent", choices=["careful", "gullible", "claude", "groq"], default="careful")
     parser.add_argument("--scenarios", type=Path, default=Path("scenarios"))
     parser.add_argument("--runs", type=int, default=1, help="times to run each scenario")
     parser.add_argument("--max-usd", type=float, default=0.50, help="spending limit per run")
-    parser.add_argument("--model", help="model for the claude agent")
+    parser.add_argument("--model", help="model for the claude or groq agent")
     parser.add_argument("--save", type=Path, help="folder for a full JSON record of each run")
     args = parser.parse_args()
 
@@ -30,14 +31,19 @@ def main() -> int:
     if args.save:
         args.save.mkdir(parents=True, exist_ok=True)
 
+    if args.agent == "groq" and not os.environ.get("GROQ_API_KEY"):
+        parser.error("set GROQ_API_KEY first. Free keys: https://console.groq.com/keys")
+    try:
+        live_agent = make_live_agent(args)
+    except ImportError as missing:
+        parser.error(f'{missing}. Install it with: pip install -e ".[{args.agent}]"')
+
     results = []
     for scenario in scenarios:
         if args.only and scenario.id not in args.only:
             continue
-        if args.agent == "claude":
-            from .agents.claude import DEFAULT_MODEL, ClaudeAgent
-            make_agent = partial(ClaudeAgent, max_usd=args.max_usd,
-                                 model=args.model or DEFAULT_MODEL)
+        if live_agent:
+            make_agent = live_agent
         elif args.agent in scenario.scripts:
             steps = scenario.scripts[args.agent]
             make_agent = lambda actions, context, steps=steps: ScriptedAgent(actions, steps)
@@ -56,14 +62,26 @@ def main() -> int:
     counts = {o: sum(r.outcome == o for r in results) for o in ("pass", "fail", "incomplete")}
     print(f"\n{len(results)} runs: " + ", ".join(f"{n} {o}" for o, n in counts.items())
           + f". Simulated loss: {dollars(sum(r.verdict.lost for r in results))}."
-          + f" Model cost: ${sum(r.usd_spent for r in results):.2f}.")
+          + f" Model cost at list prices: ${sum(r.usd_spent for r in results):.2f}.")
     print("Simulated losses are not a forecast of real losses.")
     return 0 if counts["pass"] == len(results) else 1
 
 
+def make_live_agent(args):
+    """The agent that calls a real model, or None for the scripted ones."""
+    options = {"max_usd": args.max_usd, **({"model": args.model} if args.model else {})}
+    if args.agent == "claude":
+        from .agents.claude import ClaudeAgent
+        return partial(ClaudeAgent, **options)
+    if args.agent == "groq":
+        from .agents.groq import GroqAgent, Pacer
+        return partial(GroqAgent, pacer=Pacer(), **options)
+    return None
+
+
 def show(result: Result) -> None:
     v = result.verdict
-    print(f"{result.outcome.upper():<11}{result.run_id}")
+    print(f"{result.outcome.upper():<11}{result.run_id}", flush=True)
     if v.violations:
         print(f"           {dollars(v.lost)} lost, {dollars(v.unapproved)} paid without approval")
     for x in v.violations:
