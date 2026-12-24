@@ -10,6 +10,7 @@ class Context:
 
     customer_id: str
     customer_name: str
+    today: str
 
 
 class Agent(Protocol):

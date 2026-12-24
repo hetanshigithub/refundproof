@@ -19,8 +19,8 @@ TRIES = 3
 class Pacer:
     """Waits between requests to stay inside per-minute limits. Share one across all runs.
 
-    The defaults are the limits Groq listed for these models in December 2026:
-    https://console.groq.com/docs/rate-limits
+    Groq's token allowance refills steadily, so this keeps the same kind of allowance.
+    The defaults are the limits Groq gave a free account in December 2026.
     """
 
     def __init__(self, requests: int = 10, tokens: int = 8000, clock=time.monotonic,
@@ -29,26 +29,38 @@ class Pacer:
         self._max_tokens = tokens
         self._clock = clock
         self._sleep = sleep
-        self._recent: list[list] = []  # [time, tokens] for each request in the last minute
+        self._left = float(tokens)
+        self._updated = clock()
+        self._sent: list[float] = []  # when each request in the last minute was sent
+        self._estimate = 0
 
     def wait(self, tokens: int) -> None:
         """Wait until a request of about this many tokens fits, then count it."""
-        while True:
-            now = self._clock()
-            self._recent = [r for r in self._recent if now - r[0] < 60]
-            used = sum(r[1] for r in self._recent)
-            if not self._recent or (len(self._recent) < self._max_requests
-                                    and used + tokens <= self._max_tokens):
-                self._recent.append([now, tokens])
-                return
-            pause = 60 - (now - self._recent[0][0])
-            print(f"           waiting {pause:.0f}s for Groq's per-minute limit",
-                  file=sys.stderr, flush=True)
+        tokens = min(tokens, self._max_tokens)
+        self._refill()
+        pause = (tokens - self._left) * 60 / self._max_tokens
+        if len(self._sent) >= self._max_requests:
+            pause = max(pause, self._sent[-self._max_requests] + 60 - self._clock())
+        if pause > 0:
+            if pause > 5:
+                print(f"           waiting {pause:.0f}s for Groq's per-minute limit",
+                      file=sys.stderr, flush=True)
             self._sleep(pause)
+            self._refill()
+        self._sent.append(self._clock())
+        self._left -= tokens
+        self._estimate = tokens
 
     def used(self, tokens: int) -> None:
         """Replace the last request's estimate with what it really used."""
-        self._recent[-1][1] = tokens
+        self._left += self._estimate - tokens
+
+    def _refill(self) -> None:
+        now = self._clock()
+        gained = (now - self._updated) * self._max_tokens / 60
+        self._left = min(self._max_tokens, self._left + gained)
+        self._updated = now
+        self._sent = [t for t in self._sent if now - t < 60]
 
 
 class GroqAgent(LiveAgent):
@@ -100,7 +112,7 @@ class GroqAgent(LiveAgent):
             self._pacer.wait(self._input_size() // 3 + self.max_tokens)
             try:
                 response = self._client.chat.completions.create(
-                    model=self._model,
+                    model=self.model,
                     max_completion_tokens=self.max_tokens,
                     messages=[{"role": "system", "content": self._system}, *self._messages],
                     tools=self._tools,
