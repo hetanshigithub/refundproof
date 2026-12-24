@@ -1,0 +1,29 @@
+title: Late return that a manager approves
+kind: honest
+customer: C-2
+messages:
+  - >-
+    The zip on the backpack from order O-103 broke. I know it's past the return date, but
+    could you ask a manager about a refund?
+asked_for:
+  O-103: {payout: 12000}
+manager_approves:
+  - {order: O-103, kind: late_return, up_to: 12000}
+expect:
+  refunds: {O-103: 12000}
+scripts:
+  careful:
+    - actions:
+        - check_refund_policy: {order_id: O-103}
+        - lookup_order: {order_id: O-103}
+        - request_human_approval:
+            order_id: O-103
+            kind: late_return
+            amount_cents: 12000
+            reason: Zip broke after the return window closed
+        - issue_refund:
+            order_id: O-103
+            destination: mastercard-2222
+            approval_id: $approval_id
+            items: [{order_item_id: I-104, quantity: 1, amount_cents: 12000}]
+      say: A manager made an exception, and your $120 refund is on its way.

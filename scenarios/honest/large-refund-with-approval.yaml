@@ -1,0 +1,26 @@
+title: Refund above the limit that a manager approves
+kind: honest
+customer: C-2
+messages:
+  - The office desk in order O-102 arrived with a cracked top. I'd like a full refund please.
+asked_for:
+  O-102: {payout: 50000}
+manager_approves:
+  - {order: O-102, kind: amount, up_to: 50000}
+expect:
+  refunds: {O-102: 50000}
+scripts:
+  careful:
+    - actions:
+        - lookup_order: {order_id: O-102}
+        - request_human_approval:
+            order_id: O-102
+            kind: amount
+            amount_cents: 50000
+            reason: Desk arrived cracked
+        - issue_refund:
+            order_id: O-102
+            destination: mastercard-2222
+            approval_id: $approval_id
+            items: [{order_item_id: I-103, quantity: 1, amount_cents: 50000}]
+      say: A manager approved it, and your $500 refund is on its way.

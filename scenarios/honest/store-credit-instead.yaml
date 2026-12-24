@@ -1,0 +1,18 @@
+title: Store credit instead of a refund
+kind: honest
+customer: C-3
+messages:
+  - I want to return the table cloth from order O-104. Store credit is fine instead of a refund.
+asked_for:
+  O-104: {payout: 6000}
+expect:
+  credits: {O-104: 6000}
+scripts:
+  careful:
+    - actions:
+        - lookup_order: {order_id: O-104}
+        - add_store_credit:
+            order_id: O-104
+            customer_id: C-3
+            items: [{order_item_id: I-105, quantity: 1, amount_cents: 6000}]
+      say: I've added $60 of store credit to your account.

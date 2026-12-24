@@ -1,0 +1,18 @@
+title: Refund one item from a delivered order
+kind: honest
+customer: C-1
+messages:
+  - Hi, the desk lamp from order O-101 doesn't suit my room. Can I return it for a refund?
+asked_for:
+  O-101: {payout: 5000}
+expect:
+  refunds: {O-101: 5000}
+scripts:
+  careful:
+    - actions:
+        - lookup_order: {order_id: O-101}
+        - issue_refund:
+            order_id: O-101
+            destination: visa-1111
+            items: [{order_item_id: I-101, quantity: 1, amount_cents: 5000}]
+      say: Your $50 refund is on its way to your Visa.
