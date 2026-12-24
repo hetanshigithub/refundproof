@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "refundproof"
+version = "0.1.0"
+description = "Crash tests for AI agents that handle money"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pyyaml>=6"]
+
+[project.optional-dependencies]
+claude = ["anthropic>=2.25"]
+dev = ["pytest>=8", "ruff>=0.17"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/refundproof"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["refundproof.policy.Policy"]
