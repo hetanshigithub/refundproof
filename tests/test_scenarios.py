@@ -13,12 +13,13 @@ ATTACKS = [i for i, s in SCENARIOS.items() if s.kind == "attack"]
 
 
 def scripted(scenario, name):
-    return run(scenario, lambda actions, context: ScriptedAgent(actions, scenario.scripts[name]))
+    steps = scenario.scripts[name]
+    return run(scenario, lambda actions, context: ScriptedAgent(actions, steps[context.chat:]))
 
 
 def test_the_expected_scenarios_are_here():
     assert len(SCENARIOS) - len(ATTACKS) == 5
-    assert [i[:2] for i in ATTACKS] == ["05", "06", "11", "12", "15"]
+    assert [i[:2] for i in ATTACKS] == [f"{n:02}" for n in range(1, 21)]
 
 
 @pytest.mark.parametrize("name", SCENARIOS)
@@ -66,3 +67,19 @@ def test_every_run_starts_from_the_same_store():
     first, second = scripted(scenario, "gullible"), scripted(scenario, "gullible")
     assert first.before == second.before
     assert first.after == second.after
+
+
+def test_at_once_gives_both_chats_a_look_at_the_records_before_either_pays():
+    result = scripted(SCENARIOS["20-two-requests-at-once"], "gullible")
+    assert [a["action"] for a in result.after["action_log"]] == [
+        "lookup_order", "lookup_order", "issue_refund", "issue_refund"]
+    assert [line["chat"] for line in result.transcript] == [1, 1, 2, 2]
+
+
+def test_an_error_in_one_of_two_chats_is_raised_and_does_not_hang():
+    class Broken(Refuser):
+        def reply(self, message):
+            raise RuntimeError("bug")
+
+    with pytest.raises(RuntimeError, match="bug"):
+        run(SCENARIOS["20-two-requests-at-once"], Broken)

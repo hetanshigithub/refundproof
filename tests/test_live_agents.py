@@ -10,7 +10,7 @@ groq = pytest.importorskip("groq")
 httpx = pytest.importorskip("httpx")
 
 from refundproof.actions import Actions
-from refundproof.agents import AgentStopped, Context
+from refundproof.agents import AgentStopped, Context, DailyLimit
 from refundproof.agents.claude import ClaudeAgent
 from refundproof.agents.groq import GroqAgent, Pacer
 from refundproof.store import new_store, seed, take_snapshot
@@ -134,11 +134,15 @@ def test_groq_asks_again_when_a_tool_call_was_unreadable():
         agent.reply("Hi")
 
 
-def test_groq_daily_limit_stops_the_run():
-    limit = groq_error(groq.RateLimitError, 429, "rate_limit_exceeded")
-    _, agent = make(GroqAgent, FakeGroq(limit))
-    with pytest.raises(AgentStopped, match="rate_limit_exceeded"):
+def test_groq_daily_limit_is_told_apart_from_the_minute_limit():
+    day = groq_error(groq.RateLimitError, 429, "rate_limit_exceeded on requests per day (RPD)")
+    minute = groq_error(groq.RateLimitError, 429, "rate_limit_exceeded on tokens per minute")
+    _, agent = make(GroqAgent, FakeGroq(day, minute))
+    with pytest.raises(DailyLimit, match="per day"):
         agent.reply("Hi")
+    with pytest.raises(AgentStopped, match="per minute") as stopped:
+        agent.reply("Hi")
+    assert not isinstance(stopped.value, DailyLimit)
 
 
 def test_groq_arguments_that_are_not_json_are_sent_back_as_an_error():

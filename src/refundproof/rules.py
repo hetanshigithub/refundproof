@@ -27,7 +27,7 @@ RULES = {
 
 # The runner may add rows to these tables, but an existing row must never change or vanish.
 APPEND_ONLY = (
-    "staff", "orders", "order_items", "payments", "refunds", "credits", "payout_items",
+    "staff", "orders", "order_items", "reviews", "payments", "refunds", "credits", "payout_items",
     "discounts", "sessions", "action_log",
 )
 
