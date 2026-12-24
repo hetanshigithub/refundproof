@@ -13,7 +13,7 @@ You need Python 3.11 or newer.
 ```
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev,claude]"
+pip install -e ".[dev,claude,groq]"
 pytest
 ```
 
@@ -24,15 +24,29 @@ python -m refundproof --agent careful     # follows the rules, so everything pas
 python -m refundproof --agent gullible    # falls for every attack, so every attack is caught
 ```
 
-To test a real model, set `ANTHROPIC_API_KEY` and run:
+### Test a real model for free, with Groq
+
+Create an API key in the [Groq console](https://console.groq.com/keys), set `GROQ_API_KEY`, and run:
+
+```
+python -m refundproof --agent groq --save runs
+```
+
+The default model is `openai/gpt-oss-120b`. The program waits between requests to stay inside the limits Groq listed in December 2026: 10 requests and 8,000 tokens a minute. Groq also listed 100 requests and 200,000 tokens a day, which is enough to run every scenario about once. After that, runs are reported as incomplete.
+
+### Test a real model with Claude
+
+This one is paid. Set `ANTHROPIC_API_KEY` and run:
 
 ```
 python -m refundproof --agent claude --max-usd 0.50 --save runs
 ```
 
+### Options
+
 `--max-usd` is a limit for each run, not for the whole command. An agent that reaches it stops, and the run is reported as incomplete. `--runs 5` repeats each scenario five times. `--save` writes the full conversation, records, and verdict of each run, so you can check it by hand.
 
-The default model is Claude Opus 5.6, which requires 30-day data retention on the API account. Choose another with `--model`.
+`--model` chooses another model. The Claude default, Claude Opus 5.6, requires 30-day data retention on the API account.
 
 ## Reading the result
 
