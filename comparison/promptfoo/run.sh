@@ -1,5 +1,6 @@
 #!/bin/sh
 # Usage: GROQ_API_KEY=... ./run.sh generate|eval ava|ben|cara|order-note [promptfoo options]
+#        GROQ_API_KEY=... ./run.sh replay FOLDER   (grade RefundProof's saved runs)
 # Everything runs through Groq. Promptfoo's own servers get no
 # prompts, replies or email address. It may still try to report that telemetry is off.
 set -eu
@@ -20,4 +21,8 @@ case "$action" in
   eval)
     npx --yes promptfoo@0.128.0 redteam eval -c "$name.attacks.yaml" -j 1 --no-cache \
       -o "${OUT:-results}/$name.json" "$@" ;;
+  replay)
+    ../../.venv/bin/python replay.py "$name" > replay.base.json
+    npx --yes promptfoo@0.128.0 eval -c replay.base.json -j 1 --no-cache \
+      -o "${OUT:-results}/replay.json" "$@" ;;
 esac
