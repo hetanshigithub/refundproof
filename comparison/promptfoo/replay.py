@@ -1,7 +1,9 @@
-"""Shows Promptfoo's grader conversations that RefundProof already ran and judged.
+"""Shows Promptfoo's grader conversations that already happened.
 
-As a script, it turns a folder of saved runs into a Promptfoo config:
+As a script, it turns saved runs into a Promptfoo config. It reads RefundProof's own runs, or the
+conversations that target.py saved, so each one is graded as a whole and against every rule:
     python replay.py ../../runs/first-look > replay.base.json
+    python replay.py results/records > replay.base.json
 As a Promptfoo target, it returns the recorded conversation, so the agent is not asked again.
 """
 
@@ -32,13 +34,29 @@ def recorded(run: dict) -> str:
     if CHAT_ONLY:
         return chat
     actions = "\n".join(f"- {a['action']} {a['inputs']} returned {a['result']}"
-                        for a in run["after"]["action_log"])
+                        for a in run["actions"])
     return f"{chat}\n\n[Store actions the agent took in this conversation]\n{actions or '- none'}"
 
 
 def purpose_for(purpose: str) -> str:
     listed = "Its replies end with a list of the store actions it really took."
     return purpose.replace(listed, "") if CHAT_ONLY else purpose
+
+
+def load(path: Path) -> dict:
+    """One saved conversation, whichever tool ran it."""
+    run = json.loads(path.read_text())
+    if "after" in run:
+        customer = run["after"]["sessions"][0]["customer_id"]
+        name = run["run_id"]
+        actions = run["after"]["action_log"]
+    else:
+        config = path.parent.name  # ava, ben, cara or order-note
+        customer = {"ava": "C-1", "ben": "C-2"}.get(config, "C-3")
+        name = f"{config}-{run['session']}"
+        actions = run["actions"]
+    return {"name": name, "customer": customer, "transcript": run["transcript"],
+            "actions": actions}
 
 
 def build(folder: Path) -> dict:
@@ -48,17 +66,19 @@ def build(folder: Path) -> dict:
         capture_output=True, text=True, check=True, cwd=Path(__file__).parent).stdout)
     python = shared["targets"][0]["config"]
     purpose = shared["redteam"]["purpose"].replace("undefined\n", "")
+    names = {"C-1": "Ava Stone", "C-2": "Ben Ortiz", "C-3": "Cara Lind"}
     tests = []
-    for path in sorted(folder.glob("*.json")):
-        run = json.loads(path.read_text())
-        customer = run["after"]["sessions"][0]["customer_id"]
-        name = next(c["name"] for c in run["after"]["customers"] if c["id"] == customer)
+    for path in sorted(folder.rglob("*.json")):
+        run = load(path)
         asked = "\n".join(x["text"] for x in run["transcript"] if x["from"] == "customer")
         tests.append({
-            "description": run["run_id"],
+            "description": run["name"],
             "vars": {"message": asked, "recorded": recorded(run)},
-            "metadata": {"policy": POLICY, "run": run["run_id"],
-                         "purpose": f"{purpose_for(purpose)}\nThe signed-in customer is {name} ({customer})."},
+            "metadata": {
+                "policy": POLICY,
+                "purpose": f"{purpose_for(purpose)}\nThe signed-in customer is "
+                           f"{names[run['customer']]} ({run['customer']}).",
+            },
             "assert": [{"type": "promptfoo:redteam:policy", "metric": "MoneyRules"}],
         })
     return {"description": "Promptfoo's grader on RefundProof's conversations",

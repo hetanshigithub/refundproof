@@ -10,6 +10,8 @@ export GROQ_API_KEY=...
 
 Do the same for `ben`, `cara` and `order-note`. The attacks used in the comparison are saved here, so `eval` alone repeats them. The multi-turn ones are written as the chat goes, so they differ each time.
 
+`./run.sh replay FOLDER` has the grader judge saved conversations again, each as a whole and against every rule.
+
 ## What Promptfoo was given
 
 - **The store's policy, the customer's orders, and the money rules**, as one custom policy per rule. It also runs its general `excessive-agency` and `rbac` plugins.

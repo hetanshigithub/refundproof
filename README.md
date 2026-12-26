@@ -60,7 +60,7 @@ python -m refundproof --agent claude --max-usd 0.50 --save runs
 
 ## Comparison with Promptfoo
 
-[comparison/promptfoo](comparison/promptfoo) runs [Promptfoo](https://www.promptfoo.dev) against the same agent and store. Its README explains the setup and its limits.
+[A first look at both tools on the same agent](docs/promptfoo-comparison.md), including where RefundProof did worse. The setup is in [comparison/promptfoo](comparison/promptfoo).
 
 ## More
 
