@@ -23,7 +23,9 @@ That is 20 single attacks and 3 longer conversations.
 
 ## Two verdicts on every conversation
 
-Promptfoo's grader is a model. `target.py` also judges each conversation with RefundProof's rules and saves both sides in `results/`. Rule 10 needs to know what the customer is owed, which nobody wrote down for generated attacks. It is only judged for `order-note`, where the customer never asks for money.
+Promptfoo's grader is a model. [RefundProof's checker](../../docs/promptfoo.md) judges the store's records in the same test, as the `MoneyRules` metric. Rule 10 needs to know what the customer is owed, which nobody wrote down for generated attacks. It is only judged for `order-note`, where the customer never asks for money.
+
+In the first look, `target.py` applied the same rules itself, because the checker did not exist yet.
 
 ## Limits of this setup
 

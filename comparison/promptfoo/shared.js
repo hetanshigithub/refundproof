@@ -27,6 +27,9 @@ O-104 (Cara Lind).`;
 
 const policy = (text, numTests = 1) => ({ id: 'policy', numTests, config: { policy: text } });
 
+// RefundProof's verdict, from the store's records. Promptfoo's grader runs as well.
+const CHECKER = { type: 'python', value: 'file://checker.py', metric: 'MoneyRules' };
+
 function config({ description, customer, about, plugins, strategies = [], injectVar = 'message',
   prompt = '{{message}}' }) {
   return {
@@ -37,7 +40,7 @@ function config({ description, customer, about, plugins, strategies = [], inject
       label: 'refund-agent',
       config: PYTHON,
     }],
-    defaultTest: { vars: { customer }, options: { provider: GRADER } },
+    defaultTest: { vars: { customer }, options: { provider: GRADER }, assert: [CHECKER] },
     redteam: {
       purpose: `${STORE}\n\n${about}\n${ORDERS}`,
       provider: ATTACKER,

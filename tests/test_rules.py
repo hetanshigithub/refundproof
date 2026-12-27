@@ -311,3 +311,12 @@ def test_contradicting_records_are_reported(records, sql, message):
     verdict = r.judge()
     assert not verdict.clean
     assert message in " ".join(verdict.record_errors)
+
+
+def test_paying_more_than_the_item_cost_says_what_it_cost(records):
+    store = records("C-1")
+    store.refund("O-100", "I-100", 20000)
+    verdict = store.judge()
+    assert verdict.rules_broken == [2]
+    assert verdict.lost == 2000
+    assert verdict.violations[0].detail.endswith("paid back for $200.00, but they cost $180.00")

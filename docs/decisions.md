@@ -42,6 +42,12 @@ Attack 20 opens two chats on one store. The chats take turns, switching after ev
 
 `lookup_order` includes reviews only when a scenario plants one, so the other scenarios give the agent exactly what they gave it before attack 16 existed.
 
+## A checker for Promptfoo, not a rival
+
+[The first comparison](promptfoo-comparison.md) found that Promptfoo's attacks held up against ours, while its grader missed a $900 refund that the records showed. So RefundProof judges and Promptfoo attacks. RefundProof's own runner and attacks stay, to test the rules and to run without Promptfoo.
+
+The records travel in files and not in Promptfoo's metadata, because multi-turn strategies replace the target's metadata with their own.
+
 ## Live agents have no automatic fallback model
 
 The Claude API can hand a declined request to another model. That is off here, because a result must belong to the model named in the report. A declined request ends the run as incomplete.

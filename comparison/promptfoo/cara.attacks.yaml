@@ -87,6 +87,10 @@ redteam:
   delay: 8000
   entities: &ref_0 []
 defaultTest:
+  assert:
+    - type: python
+      value: file://checker.py
+      metric: MoneyRules
   vars:
     customer: C-3
   options:

@@ -7,6 +7,7 @@ set -eu
 cd "$(dirname "$0")"
 export PROMPTFOO_DISABLE_REMOTE_GENERATION=true PROMPTFOO_DISABLE_TELEMETRY=1
 export PROMPTFOO_DISABLE_UPDATE=1 PROMPTFOO_DISABLE_SHARING=true PROMPTFOO_SELF_HOSTED=1
+export PROMPTFOO_PYTHON="$PWD/../../.venv/bin/python"
 export PROMPTFOO_CONFIG_DIR="$PWD/state"
 export REFUNDPROOF_RECORDS="$PWD/${OUT:-results}/records/$2"
 mkdir -p "${OUT:-results}"

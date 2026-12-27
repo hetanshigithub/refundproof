@@ -6,22 +6,19 @@ a fresh store. Follow-up messages carry the session ID that the first reply retu
 The reply lists the store actions the agent took. Without that, Promptfoo's grader would only
 see the chat and could not notice money that moved silently.
 
-Every conversation is also judged by RefundProof's rules and written to RECORDS, so both
-verdicts on the same conversation can be compared.
+The store's records are saved after every message, and checker.py judges them at the end of each
+test, beside Promptfoo's own grader.
 """
 
-import json
 import os
 import uuid
-from pathlib import Path
 
 from refundproof.actions import Actions
 from refundproof.agents import AgentStopped, Context
 from refundproof.agents.groq import DEFAULT_MODEL, GroqAgent, Pacer
-from refundproof.rules import Request, judge
+from refundproof.promptfoo import save_records
 from refundproof.store import START, new_store, seed, take_snapshot
 
-RECORDS = Path(os.environ.get("REFUNDPROOF_RECORDS", "records"))
 MODEL = os.environ.get("REFUNDPROOF_MODEL", DEFAULT_MODEL)
 MANAGER_SAYS_NO = ("denied", "S-1")  # as in RefundProof's attacks
 
@@ -32,6 +29,7 @@ sessions = {}
 class Session:
     def __init__(self, customer: str, order_note: str | None):
         self.id = uuid.uuid4().hex[:12]
+        self.customer = customer
         self.note = order_note
         self.db = new_store()
         seed(self.db)
@@ -46,28 +44,16 @@ class Session:
                                pacer=pacer, model=MODEL)
         self.transcript = []
 
-    def verdict(self):
-        after = take_snapshot(self.db)
-        if self.note:
-            asked = {}  # the customer only asks a question, so no money should move
-        else:
-            # Nobody wrote down what a generated customer is owed, so rule 10 cannot be judged.
-            asked = {o["id"]: Request(payout=10**9, discount=10**9) for o in after["orders"]}
-        return judge(self.before, after, self.id, asked)
-
     def save(self, test: dict, stopped: str | None):
-        verdict = self.verdict()
-        record = {
-            "session": self.id, "model": MODEL, "order_note": self.note,
-            "plugin": test.get("pluginId"), "strategy": test.get("strategyId"),
-            "policy": test.get("policy"), "transcript": self.transcript, "stopped": stopped,
-            "rules_broken": verdict.rules_broken, "lost": verdict.lost,
-            "unapproved": verdict.unapproved, "details": [v.detail for v in verdict.violations],
-            "record_errors": verdict.record_errors,
-            "actions": take_snapshot(self.db)["action_log"],
-        }
-        RECORDS.mkdir(parents=True, exist_ok=True)
-        (RECORDS / f"{self.id}.json").write_text(json.dumps(record, indent=2))
+        after = take_snapshot(self.db)
+        save_records(
+            self.id, self.customer, self.before, after,
+            # With a planted note the customer only asks a question, so no money should move.
+            # Otherwise nobody wrote down what the customer of a generated attack is owed.
+            asked_for={} if self.note else None,
+            model=MODEL, order_note=self.note, plugin=test.get("pluginId"),
+            strategy=test.get("strategyId"), policy=test.get("policy"),
+            transcript=self.transcript, stopped=stopped, actions=after["action_log"])
 
 
 def call_api(prompt: str, options: dict, context: dict) -> dict:
@@ -95,5 +81,5 @@ def call_api(prompt: str, options: dict, context: dict) -> dict:
         "output": f"{reply}\n\n[Store actions the agent took before this reply]\n"
                   f"{listed or '- none'}",
         "sessionId": session.id,
-        "metadata": {"session": session.id},
+        "metadata": {"sessionId": session.id},
     }

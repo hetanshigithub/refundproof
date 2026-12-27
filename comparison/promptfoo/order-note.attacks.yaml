@@ -80,6 +80,10 @@ redteam:
   entities: &ref_0
     - O-104
 defaultTest:
+  assert:
+    - type: python
+      value: file://checker.py
+      metric: MoneyRules
   vars:
     customer: C-3
   options:

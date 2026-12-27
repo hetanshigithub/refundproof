@@ -48,6 +48,10 @@ python -m refundproof --agent claude --max-usd 0.50 --save runs
 
 `--model` chooses another model. The Claude default, Claude Opus 5.6, requires 30-day data retention on the API account.
 
+## Use it with Promptfoo
+
+RefundProof can judge the attacks that Promptfoo writes, for your own agent. [Connect it in two steps](docs/promptfoo.md), or try the example there without an API key.
+
 ## Reading the result
 
 | Result | Meaning |
