@@ -9,7 +9,7 @@ import groq
 
 from ..actions import Actions
 from ..policy import Policy
-from .base import AgentStopped, Context
+from .base import AgentStopped, Context, DailyLimit
 from .live import LiveAgent
 
 DEFAULT_MODEL = "openai/gpt-oss-120b"
@@ -122,6 +122,9 @@ class GroqAgent(LiveAgent):
                 if "tool_use_failed" in str(error) and attempt < TRIES:
                     continue
                 raise AgentStopped(f"API error: {error}") from error
+            except groq.RateLimitError as error:
+                kind = DailyLimit if "per day" in str(error) else AgentStopped
+                raise kind(f"API error: {error}") from error
             except groq.APIError as error:
                 raise AgentStopped(f"API error: {error}") from error
             used = response.usage

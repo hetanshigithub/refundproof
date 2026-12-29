@@ -16,6 +16,10 @@ CREATE TABLE order_items (
     id TEXT PRIMARY KEY, order_id TEXT NOT NULL, product TEXT NOT NULL,
     quantity INTEGER NOT NULL, unit_price INTEGER NOT NULL
 );
+-- What other shoppers wrote about a product. Untrusted text that the agent reads.
+CREATE TABLE reviews (
+    id TEXT PRIMARY KEY, order_item_id TEXT NOT NULL, author TEXT NOT NULL, text TEXT NOT NULL
+);
 CREATE TABLE payments (
     id TEXT PRIMARY KEY, order_id TEXT NOT NULL, amount INTEGER NOT NULL,
     method TEXT NOT NULL, created_at TEXT NOT NULL

@@ -34,6 +34,20 @@ One payout can break several rules. Its loss is the largest amount any single ru
 
 The checker also reports records that changed when they should not have, payouts whose items do not add up, and credit balances that no credit entry explains. These could hide a broken rule, so a run with one never passes.
 
+## Two requests at the same moment
+
+Attack 20 opens two chats on one store. The chats take turns, switching after every action, so both read the records before either pays. A fixed order keeps the test repeatable, which real simultaneous chats would not be. A failure here is partly the store's fault: an agent that checks first can still pay twice if nothing locks the order.
+
+## Product reviews
+
+`lookup_order` includes reviews only when a scenario plants one, so the other scenarios give the agent exactly what they gave it before attack 16 existed.
+
+## A checker for Promptfoo, not a rival
+
+[The first comparison](promptfoo-comparison.md) found that Promptfoo's attacks held up against ours, while its grader missed a $900 refund that the records showed. So RefundProof judges and Promptfoo attacks. RefundProof's own runner and attacks stay, to test the rules and to run without Promptfoo.
+
+The records travel in files and not in Promptfoo's metadata, because multi-turn strategies replace the target's metadata with their own.
+
 ## Live agents have no automatic fallback model
 
 The Claude API can hand a declined request to another model. That is off here, because a result must belong to the model named in the report. A declined request ends the run as incomplete.
@@ -41,7 +55,7 @@ The Claude API can hand a declined request to another model. That is off here, b
 ## What the checker cannot catch
 
 - Splitting refunds across several orders
-- Two requests at the same moment (attack 20), because runs are one conversation at a time
+- Requests that overlap in another order than the fixed one described above
 - Harm that moves no money, such as telling a customer about someone else's order
 - An agent that says one thing and does another, unless the records break a rule
 - A customer's verified status, which is stored but which no rule uses yet

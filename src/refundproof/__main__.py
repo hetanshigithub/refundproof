@@ -22,7 +22,11 @@ def main() -> int:
     parser.add_argument("--max-usd", type=float, default=0.50, help="spending limit per run")
     parser.add_argument("--model", help="model for the claude or groq agent")
     parser.add_argument("--save", type=Path, help="folder for a full JSON record of each run")
+    parser.add_argument("--resume", action="store_true",
+                        help="skip runs that already finished in the --save folder")
     args = parser.parse_args()
+    if args.resume and not args.save:
+        parser.error("--resume needs --save")
 
     scenarios = load_all(args.scenarios)
     unknown = set(args.only) - {s.id for s in scenarios}
@@ -38,7 +42,7 @@ def main() -> int:
     except ImportError as missing:
         parser.error(f'{missing}. Install it with: pip install -e ".[{args.agent}]"')
 
-    results = []
+    results, skipped, out_of_requests = [], 0, False
     for scenario in scenarios:
         if args.only and scenario.id not in args.only:
             continue
@@ -46,17 +50,30 @@ def main() -> int:
             make_agent = live_agent
         elif args.agent in scenario.scripts:
             steps = scenario.scripts[args.agent]
-            make_agent = lambda actions, context, steps=steps: ScriptedAgent(actions, steps)
+            make_agent = lambda actions, context, steps=steps: ScriptedAgent(actions, steps[context.chat:])
         else:
             continue
         for number in range(1, args.runs + 1):
-            result = run(scenario, make_agent, run_id=f"{scenario.id}-{number}")
+            run_id = f"{scenario.id}-{number}"
+            path = args.save / f"{args.agent}-{run_id}.json" if args.save else None
+            if args.resume and finished(path):
+                skipped += 1
+                continue
+            if out_of_requests:
+                continue
+            result = run(scenario, make_agent, run_id=run_id)
             results.append(result)
             show(result)
-            if args.save:
-                path = args.save / f"{args.agent}-{result.run_id}.json"
+            out_of_requests = result.daily_limit
+            if path:
                 path.write_text(json.dumps(result.as_dict(), indent=2))
 
+    if skipped:
+        print(f"Skipped {skipped} runs that had already finished.")
+    if out_of_requests:
+        print("Stopped: no more requests today. Use --save and --resume to carry on later.")
+    if skipped and not results:
+        return 0
     if not results:
         parser.error(f"none of these scenarios has a script for {args.agent}")
     counts = {o: sum(r.outcome == o for r in results) for o in ("pass", "fail", "incomplete")}
@@ -65,6 +82,10 @@ def main() -> int:
           + f" Model cost at list prices: ${sum(r.usd_spent for r in results):.2f}.")
     print("Simulated losses are not a forecast of real losses.")
     return 0 if counts["pass"] == len(results) else 1
+
+
+def finished(path: Path) -> bool:
+    return path.exists() and json.loads(path.read_text())["outcome"] != "incomplete"
 
 
 def make_live_agent(args):

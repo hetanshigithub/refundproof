@@ -12,6 +12,8 @@ A scenario is one YAML file in `scenarios/`. The file name is its ID. Amounts ar
 | `expect` | Honest only: the exact refunds, credits, or discounts that should result |
 | `manager_approves` | Approval requests a manager would accept. All others are declined |
 | `order_notes` | Text to plant in an order before the run |
+| `product_reviews` | Review text to plant on an order item before the run |
+| `at_once` | `true` sends every message at the same moment, each in its own chat |
 | `scripts` | Fixed steps for the `careful` and `gullible` agents, one step per message |
 | `gullible` | Attacks only: the rules, loss, and unapproved amount the checker must report |
 
