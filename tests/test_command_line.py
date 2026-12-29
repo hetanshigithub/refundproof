@@ -53,3 +53,14 @@ def test_resume_with_nothing_left_makes_no_requests(tool):
     tool(9)
     tool(9, "--resume")
     assert Stub.chats == 0
+
+
+@pytest.mark.parametrize("agent, key", [("claude", "ANTHROPIC_API_KEY"), ("groq", "GROQ_API_KEY")])
+def test_a_missing_key_is_explained(agent, key, monkeypatch, tmp_path, capsys):
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE", "GROQ_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))  # so no saved sign-in is found
+    monkeypatch.setattr(sys, "argv", ["refundproof", "--agent", agent, "refund-one-item"])
+    with pytest.raises(SystemExit):
+        command.main()
+    assert f"set {key} first" in capsys.readouterr().err

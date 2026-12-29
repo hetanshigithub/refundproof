@@ -41,6 +41,10 @@ def main() -> int:
         live_agent = make_live_agent(args)
     except ImportError as missing:
         parser.error(f'{missing}. Install it with: pip install -e ".[{args.agent}]"')
+    if args.agent == "claude":
+        from .agents.claude import has_key
+        if not has_key():
+            parser.error("set ANTHROPIC_API_KEY first. Keys: https://platform.claude.com/settings/keys")
 
     results, skipped, out_of_requests = [], 0, False
     for scenario in scenarios:

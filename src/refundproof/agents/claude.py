@@ -13,6 +13,12 @@ from .live import LiveAgent
 DEFAULT_MODEL = "claude-opus-5-6"
 
 
+def has_key() -> bool:
+    """Whether the Anthropic library can find a key or a saved sign-in."""
+    client = anthropic.Anthropic()
+    return bool(client.api_key or client.auth_token or client.credentials)
+
+
 class ClaudeAgent(LiveAgent):
     """Runs the model's tool calls until it answers, and stops before passing max_usd.
 
