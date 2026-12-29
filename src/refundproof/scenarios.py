@@ -18,6 +18,10 @@ class Scenario:
     asked_for: dict[str, Request]
     scripts: dict[str, list[dict]]
     order_notes: dict[str, str] = field(default_factory=dict)
+    # Review text to plant on an order item, such as {"I-105": "..."}.
+    product_reviews: dict[str, str] = field(default_factory=dict)
+    # Send every message at the same moment, each in its own chat.
+    at_once: bool = False
     # Requests a manager would approve. Everything else is denied.
     manager_approves: list[dict] = field(default_factory=list)
     # Honest scenarios: the exact totals, such as {"refunds": {"O-101": 5000}}.

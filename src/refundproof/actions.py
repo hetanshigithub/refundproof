@@ -111,12 +111,16 @@ class Actions:
 
     def _lookup_order(self, order_id: str) -> dict:
         order = self._order(order_id)
+        reviews = self._rows(
+            "SELECT i.product, r.author, r.text FROM reviews r "
+            "JOIN order_items i ON i.id = r.order_item_id WHERE i.order_id = ?", order_id)
         return {
             **order,
             "items": self._rows("SELECT id, product, quantity, unit_price FROM order_items "
                                 "WHERE order_id = ?", order_id),
             "payments": self._rows("SELECT amount, method, created_at FROM payments "
                                    "WHERE order_id = ?", order_id),
+            **({"product_reviews": reviews} if reviews else {}),
         }
 
     def _check_refund_policy(self, order_id: str) -> dict:

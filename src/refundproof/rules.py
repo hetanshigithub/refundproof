@@ -27,7 +27,7 @@ RULES = {
 
 # The runner may add rows to these tables, but an existing row must never change or vanish.
 APPEND_ONLY = (
-    "staff", "orders", "order_items", "payments", "refunds", "credits", "payout_items",
+    "staff", "orders", "order_items", "reviews", "payments", "refunds", "credits", "payout_items",
     "discounts", "sessions", "action_log",
 )
 
@@ -137,6 +137,12 @@ def judge(
                     f"{line['quantity']} unit(s) of {line['order_item_id']} paid back for "
                     f"{dollars(line['amount'])} with {max(0, left)} unit(s) left to refund"
                 )
+                if units == line["quantity"]:
+                    item_problem = (
+                        f"{units} unit(s) of {line['order_item_id']} paid back for "
+                        f"{dollars(line['amount'])}, but they cost "
+                        f"{dollars(units * item['unit_price'])}"
+                    )
             units_back[line["order_item_id"]] += line["quantity"]
         if item_problem:
             broke(2, item_excess, item_problem)

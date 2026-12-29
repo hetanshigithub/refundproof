@@ -11,6 +11,7 @@ class Context:
     customer_id: str
     customer_name: str
     today: str
+    chat: int = 0  # which chat this is, when a customer has several open at once
 
 
 class Agent(Protocol):
@@ -25,3 +26,7 @@ class AgentFactory(Protocol):
 
 class AgentStopped(Exception):
     """The agent could not finish, for example because it reached its spending limit."""
+
+
+class DailyLimit(AgentStopped):
+    """No more requests today, so there is no point in starting another run."""
