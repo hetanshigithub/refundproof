@@ -101,3 +101,7 @@ Please leave out API keys and real customer data.
 - [Design decisions](docs/decisions.md), including what the checker cannot catch
 - [Writing a scenario](docs/scenarios.md)
 - [How the comparison was set up](comparison/promptfoo)
+
+## License
+
+[MIT](LICENSE)
